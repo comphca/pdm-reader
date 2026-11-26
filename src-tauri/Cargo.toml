@@ -1,0 +1,44 @@
+[package]
+name = "pdm-reader"
+version = "0.1.0"
+description = "PDM Reader：数据字典工具。新建项目时读一次 pdm 兜底，之后用每个项目一个 SQLite 数据文件，手动连库同步表结构，支持手工备注。"
+authors = ["PDM Reader"]
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "pdm_reader_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+quick-xml = "0.42.0"
+oracledb = "26.0.0-beta.6"
+mysql = "28.0.4"
+keyring = "4.2.0"
+rust_xlsxwriter = "0.104.0"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+chrono = "0.4.45"
+uuid = { version = "1.29.3", features = ["v4"] }
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

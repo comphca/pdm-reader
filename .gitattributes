@@ -1,0 +1,6 @@
+# 跨 Windows 和 Mac 的工程：文本文件统一用 LF，不跟着系统的 autocrlf 变
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
