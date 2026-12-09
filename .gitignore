@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 数据文件是完整的表结构，不进仓库（设计方案第 10 节）
+*.pdmreader
+*.pdmreader-journal
+# 扩展名换成 .sqlite 以后也要挡住，不然 git add -A 会把它们提交进去
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# 分发包是打出来的，里面带着数据文件
+/绿色版/
+/PDM Reader 绿色版 *.zip
+
+# 本机信息（内网地址、数据库账号），仓库是公开的，不进仓库
+/本地说明.md

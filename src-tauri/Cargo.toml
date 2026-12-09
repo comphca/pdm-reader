@@ -14,18 +14,25 @@ edition = "2024"
 name = "pdm_reader_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# `no_db` 是自己定的编译开关：按“没有连库”的配置编译，用来在 Windows 上检查 Mac 那边的配置
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(no_db)'] }
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
+# 选 pdm 文件、选导出到哪里，用的是系统的文件对话框
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+# functions：数据文件里的两个视图用到了自己写的 SQL 函数（取备注的第一行、拼类型文字）
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 quick-xml = "0.42.0"
-oracledb = "26.0.0-beta.6"
-mysql = "28.0.4"
+# pdm 按 XML 声明里的编码读（设计方案第 6 节）。quick-xml 只认 UTF-8，别的编码先转成 UTF-8
+encoding_rs = "0.8"
 keyring = "4.2.0"
 rust_xlsxwriter = "0.104.0"
 thiserror = "2.0.21"
@@ -33,7 +40,13 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 chrono = "0.4.45"
 uuid = { version = "1.29.3", features = ["v4"] }
+trash = "5.4.0"
 
+# 连库的驱动只在 Windows 上编译：Mac 第一版不连库（设计方案 1、5.3）。
+# oracledb 是测试版，版本固定，不要主动升级（见 AGENTS.md）
+[target.'cfg(windows)'.dependencies]
+oracledb = "26.0.0-beta.6"
+mysql = "28.0.4"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

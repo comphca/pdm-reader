@@ -9,6 +9,105 @@
   </head>
 
   <body>
-    <main id="app" class="app"></main>
-  </body>
+
+
+<!-- 图标（lucide 线条图标） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5"/><path d="M4 12a8 3 0 0 0 16 0"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-module" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo"><svg class="ic"><use href="#i-db"/></svg></span>
+    <span class="name">PDM Reader</span>
+    <span class="tag">数据字典</span>
+  </div>
+
+  <div class="search" id="searchBox">
+    <svg class="ic lead"><use href="#i-search"/></svg>
+    <input id="q" type="text" spellcheck="false" autocomplete="off" placeholder="搜索表名、中文名或注释" aria-label="搜索">
+    <button class="clear" id="qClear" hidden aria-label="清空搜索"><svg class="ic"><use href="#i-x"/></svg></button>
+    <i class="vr"></i>
+    <select id="scope" class="scope" aria-label="范围"></select>
+    <div class="seg" id="modeSeg">
+      <button data-mode="table" class="on">搜表</button>
+      <button data-mode="field">搜字段</button>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <button class="btn" id="btnImport" title="打开 pdm 新建项目，或导入同事给的数据文件"><svg class="ic"><use href="#i-upload"/></svg>打开项目</button>
+    <button class="btn primary" id="btnSync" hidden title="用数据库里的表结构更新项目。只读，只查数据字典"><svg class="ic"><use href="#i-sync"/></svg>连库同步</button>
+  </div>
+</header>
+
+<main class="layout" id="layout">
+  <nav class="tree" id="treePane" aria-label="项目列表">
+    <div class="tree-head">
+      <span>项目</span>
+      <span class="cnt" id="treeCnt"></span>
+    </div>
+    <div class="tree-filter">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="treeFilter" type="text" spellcheck="false" placeholder="筛选项目或模块" aria-label="筛选项目或模块">
+    </div>
+    <div class="tree-body" id="tree"></div>
+  </nav>
+  <div class="gutter tree" data-side="tree" title="拖动调整宽度"></div>
+
+  <section class="list-pane" id="listPane">
+    <div class="pane-head">
+      <button class="btn sm ghost" id="btnTree" title="显示/隐藏左侧项目列表"><svg class="ic"><use href="#i-panel"/></svg></button>
+      <h2 id="listTitle"></h2>
+      <button class="btn sm ghost gone" id="btnGone" hidden title="显示库里已经不存在的表"></button>
+      <span class="cnt" id="listCount"></span>
+    </div>
+    <div class="list-grid" id="listGrid">
+      <div class="cols" id="listHead"></div>
+      <div class="rows" id="listBody" tabindex="0"></div>
+    </div>
+  </section>
+  <div class="gutter list" data-side="list" title="拖动调整宽度"></div>
+
+  <section class="detail" id="detail" aria-label="表详情"></section>
+</main>
+
+<footer class="statusbar">
+  <span id="stTotals"></span>
+  <span class="grow"></span>
+  <span class="mut" id="stPath"></span>
+  <span class="grow"></span>
+  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> 切换表</span>
+  <span class="hint"><kbd>Ctrl</kbd><kbd>K</kbd> 搜索</span>
+  <span class="sep">·</span>
+  <span class="mut" title="引擎内置 SQLite；每个项目一个数据文件。pdm 只在新建项目时读一次，之后只操作数据文件">内置 SQLite · 每个项目一个数据文件</span>
+</footer>
+
+<div class="modal-root" id="modal" hidden></div>
+<div class="toasts" id="toasts"></div>
+
+</body>
 </html>
