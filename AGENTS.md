@@ -77,6 +77,7 @@ pnpm tauri build --bundles nsis   # Windows 安装包（NSIS），只在用户�
 - 发布版下跑测试，`--lib` 和 `--test` 要分成两条命令。放在一条命令里的时候，主程序会链到按测试方式编出来的库上，`link.exe` 报 LNK2019、LNK1120（找不到 `pdm_reader_lib::run`）。分开跑就没事。
 - 应用标识不要以 `.app` 结尾（会和 Mac 的应用包扩展名冲突），已经改成了 `com.pdmreader.desktop`。
 - 打包产物：绿色版是 `src-tauri/target/release/pdm-reader.exe`（默认只出这个）；安装包在 `src-tauri/target/release/bundle/nsis/`，用户指定了才出。装到别人机器上要 WebView2（Win10/11 一般自带）。
+- 出包以前看一眼 `src-tauri\target\release\pdm-reader.exe` 有没有被开着：用户会直接双击它来试，开着的时候 cargo 删不掉旧文件，报“拒绝访问 (os error 5)”。别去关用户开着的程序：等用户关了再出，或者先不出，下次出包时自然跟上（2026-12-09 就是这样）。
 - 分发包：仓库根目录的 `绿色版\` 就是用户在用的便携目录（exe 名叫 `PDM Reader.exe`，旁边是用户真实的数据文件）。出了新的绿色版只替换里面的 exe 和 `说明.txt`（末尾有 exe 的 SHA256），别的不要动；再重打根目录的 `PDM Reader 绿色版 0.1.0.zip`，它只收 exe、`便携模式.txt`、`说明.txt` 和 `.sqlite`，不带 `settings.json` 和 `logs`。打 zip 用 .NET 的 `ZipFile`（PowerShell），中文文件名才带 UTF-8 标记；本机没有 `zip`、`7z`。
 
 第一次编译 Rust 要 6 到 9 分钟，之后增量编译大约 20 秒。
