@@ -195,8 +195,7 @@ export async function openSync(): Promise<void> {
     `<label class="check" title="已经预留。以后要比对时打开即可"><input type="checkbox" disabled>主键</label></div>` +
     `<div class="fhint">现在只比对字段长度。新增、删除的表和字段每次都会标记，不依赖比对项。</div></div>` +
     `<div class="field"><label>中文名</label>` +
-    `<div class="fhint" style="margin-top:0">用新建项目时从 pdm 读进数据文件的那些中文名，按表名、字段名匹配，不区分大小写。没有的用库里的注释，也可以手工补备注。</div></div>` +
-    `<div class="note gray" style="margin-top:14px">${icon("check")}<div><b>只有你自己点了“连接”或“开始同步”才会去连库</b>，程序不会自己连，也不会自己同步。同步完成后自动写入数据文件，不需要逐项确认，写入前会先备份。库里没有的表和字段会标记为“库中不存在”并隐藏，不会直接删除；表的数量突然少很多时会中止，保留上一次的结果。</div></div>`;
+    `<div class="fhint" style="margin-top:0">用新建项目时从 pdm 读进数据文件的那些中文名，按表名、字段名匹配，不区分大小写。没有的用库里的注释，也可以手工补备注。</div></div>`;
 
   /** “同步到项目”那一栏：选一个已有的项目，或者填一个新项目的名字 */
   const renderProject = (): void => {

@@ -161,7 +161,7 @@ function showMerge(plan: ImportPlan, path: string): Promise<Imported | null> {
   const who = (note: Note): string => `${note.author} · ${timeText(note.updatedAt)}`;
 
   return new Promise((resolve) => {
-    openModal({
+    const modal = openModal({
       title: "导入同事的数据文件",
       wide: true,
       body:
@@ -198,17 +198,17 @@ function showMerge(plan: ImportPlan, path: string): Promise<Imported | null> {
     // 取消、右上角的叉、Esc 都会走到这里，当没导入
     onModalClose(() => finish(null));
     MODAL["merge-all-mine"] = () => {
-      for (const x of $$<HTMLInputElement>(".clash input")) x.checked = x.value === "mine";
+      for (const x of $$<HTMLInputElement>(".clash input", modal)) x.checked = x.value === "mine";
     };
     MODAL["merge-all-theirs"] = () => {
-      for (const x of $$<HTMLInputElement>(".clash input")) x.checked = x.value === "theirs";
+      for (const x of $$<HTMLInputElement>(".clash input", modal)) x.checked = x.value === "theirs";
     };
     MODAL["merge-cancel"] = closeModal;
     MODAL["merge-go"] = async () => {
-      const btn = $(".modal-foot [data-mact=merge-go]");
+      const btn = $(".modal-foot [data-mact=merge-go]", modal);
       if (btn) btn.setAttribute("disabled", "");
       const takeTheirs: NoteKey[] = plan.clashes
-        .filter((_, i) => $(`input[name="c${i}"][value="theirs"]`))
+        .filter((_, i) => $<HTMLInputElement>(`input[name="c${i}"][value="theirs"]`, modal)?.checked)
         .map((c) => ({ tableKey: c.tableKey, columnKey: c.columnKey }));
       try {
         const imported = await api.runImport(path, takeTheirs);

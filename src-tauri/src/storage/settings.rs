@@ -3,6 +3,7 @@
 //! 数据库里绝对不放密码，这里也一样，只记地址和账号。
 
 use std::path::Path;
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
@@ -159,6 +160,9 @@ pub fn save(path: &Path, settings: &Settings) -> Result<()> {
 
 /// 读出来改一改再写回去。
 pub fn update<T>(path: &Path, change: impl FnOnce(&mut Settings) -> T) -> Result<T> {
+    // 关窗、换项目和后台同步都可能保存设置。用一把锁保护整个过程，以免互相覆盖。
+    static UPDATE_LOCK: Mutex<()> = Mutex::new(());
+    let _guard = UPDATE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut settings = load(path)?;
     let result = change(&mut settings);
     save(path, &settings)?;
@@ -222,6 +226,31 @@ mod tests {
         update(&path, |settings| settings.last_project = Some("p1".into())).unwrap();
         let settings = update(&path, |settings| settings.last_project.clone()).unwrap();
         assert_eq!(settings.as_deref(), Some("p1"));
+    }
+
+    #[test]
+    fn 并发更新不同的设置不会互相覆盖() {
+        let dir = crate::test_support::TempDir::new("settings-concurrent");
+        let path = dir.path().join("settings.json");
+        let start = std::sync::Barrier::new(2);
+        let rounds = 8;
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                start.wait();
+                for _ in 0..rounds {
+                    update(&path, |settings| settings.window.width += 1.0).unwrap();
+                }
+            });
+            start.wait();
+            for _ in 0..rounds {
+                update(&path, |settings| settings.window.height += 1.0).unwrap();
+            }
+        });
+
+        let original = WindowSize::default();
+        let saved = load(&path).unwrap().window;
+        assert_eq!(saved.width, original.width + f64::from(rounds));
+        assert_eq!(saved.height, original.height + f64::from(rounds));
     }
 
     fn source(id: &str, name: &str) -> Source {

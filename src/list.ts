@@ -76,7 +76,6 @@ export function renderList(): void {
   if (title) title.textContent = searching ? "“" + S.q.trim() + "” 的结果" : scopeName();
   const listCount = document.querySelector<HTMLElement>("#listCount");
   if (listCount) listCount.textContent = count;
-  S.listIdx = S.list.findIndex((r) => keyOf(r.d, r.t) === S.selKey);
   updateGoneBtn();
 }
 

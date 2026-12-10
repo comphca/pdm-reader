@@ -14,6 +14,8 @@ import { renderScopeOptions, renderTree } from "./tree";
 
 let listSeq = 0;
 let detailSeq = 0;
+let savedProjectId: string | null | undefined;
+let lastProjectWrite = Promise.resolve();
 
 /** 项目清单换了新的对象以后，范围里记着的那个项目也换成新的，它的名字、数量才是最新的 */
 function refreshScopeProject(): void {
@@ -140,9 +142,10 @@ export async function computeList(): Promise<void> {
     sortHits(S.list);
   }
   S.total = total;
+  S.listIdx = S.list.findIndex((r) => keyOf(r.d, r.t) === S.selKey);
   renderList();
   // 原来选中的表不在新清单里：优先选同名的表（切换项目时很常见），否则选第一行
-  if (!S.list.some((r) => keyOf(r.d, r.t) === S.selKey)) {
+  if (S.listIdx < 0) {
     const prev = S.sel;
     const same = prev && S.mode === "table" ? S.list.findIndex((r) => r.t.name === prev.t.name) : -1;
     await selectRow(same >= 0 ? same : 0, false);
@@ -221,6 +224,20 @@ export async function loadDetail(): Promise<void> {
   renderDetail();
 }
 
+/** 清单加载和记住项目彼此独立。等前一次写完，再取此刻的范围，免得旧值覆盖新值。 */
+function rememberProject(): void {
+  lastProjectWrite = lastProjectWrite
+    .then(async () => {
+      if (savedProjectId === undefined) savedProjectId = D.settings?.lastProject ?? null;
+      const last = S.scope.type === "all" ? null : S.scope.d.id;
+      if (savedProjectId === last) return;
+      await api.setLastProject(last);
+      savedProjectId = last;
+      if (D.settings) D.settings.lastProject = last;
+    })
+    .catch((e: unknown) => console.warn("记不下上次打开的项目：", e));
+}
+
 /** 换范围。原来选中的表不在新范围里就选同名的，再不行选第一行 */
 export async function setScope(scope: ScopeSel): Promise<void> {
   // 没带项目对象的范围无效，回退到“全部项目”
@@ -229,13 +246,8 @@ export async function setScope(scope: ScopeSel): Promise<void> {
   if (scope.type !== "all") S.open.add(scope.d.id);
   renderTree();
   renderScopeOptions();
+  rememberProject();
   await computeList();
-  // 记下上次打开的项目，下次启动回到它
-  const last = scope.type === "all" ? null : scope.d.id;
-  if ((D.settings?.lastProject ?? null) !== last) {
-    if (D.settings) D.settings.lastProject = last;
-    api.setLastProject(last).catch((e: unknown) => console.warn("记不下上次打开的项目：", e));
-  }
 }
 
 /** 备注改了：清单上的中文名、详情里的备注都要跟着变，重新取一遍 */
