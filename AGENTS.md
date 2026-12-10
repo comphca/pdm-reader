@@ -78,7 +78,9 @@ pnpm tauri build --bundles nsis   # Windows 安装包（NSIS），只在用户�
 - 应用标识不要以 `.app` 结尾（会和 Mac 的应用包扩展名冲突），已经改成了 `com.pdmreader.desktop`。
 - 打包产物：绿色版是 `src-tauri/target/release/pdm-reader.exe`（默认只出这个）；安装包在 `src-tauri/target/release/bundle/nsis/`，用户指定了才出。装到别人机器上要 WebView2（Win10/11 一般自带）。
 - 出包以前看一眼 `src-tauri\target\release\pdm-reader.exe` 有没有被开着：用户会直接双击它来试，开着的时候 cargo 删不掉旧文件，报“拒绝访问 (os error 5)”。别去关用户开着的程序：等用户关了再出，或者先不出，下次出包时自然跟上（2026-12-09 就是这样）。
-- 分发包：仓库根目录的 `绿色版\` 就是用户在用的便携目录（exe 名叫 `PDM Reader.exe`，旁边是用户真实的数据文件）。出了新的绿色版只替换里面的 exe 和 `说明.txt`（末尾有 exe 的 SHA256），别的不要动；再重打根目录的 `PDM Reader 绿色版 0.1.0.zip`，它只收 exe、`便携模式.txt`、`说明.txt` 和 `.sqlite`，不带 `settings.json` 和 `logs`。打 zip 用 .NET 的 `ZipFile`（PowerShell），中文文件名才带 UTF-8 标记；本机没有 `zip`、`7z`。
+- 用户自己也会出包、换包（2026-12-10 就是：自己换了图标、重编、把 exe 换进 `绿色版\`、改了 `说明.txt` 的校验值，还带着没提交的改动）。所以动 `绿色版\` 和根目录的 zip 以前先比一下：里面有实例开着就不动；`说明.txt` 里的校验值和里面的 exe 对得上，说明是用户自己出过包了，别拿手头的 exe 去覆盖。脚本里“有实例开着就停”的判断要真的让整个脚本停下（`exit` 写在子括号里只退出那个子括号，后面的步骤照跑——2026-12-10 就这样在用户开着程序时把根目录的 zip 重打了一遍）。
+- 分发包：仓库根目录的 `绿色版\` 就是用户在用的便携目录（exe 名叫 `PDM Reader.exe`，旁边是用户真实的数据文件）。出了新的绿色版只替换里面的 exe 和 `说明.txt`（末尾有 exe 的 SHA256），别的不要动；再重打根目录的 `PDM Reader 绿色版 0.1.0.zip`，它只收 exe、`便携模式.txt`、`说明.txt` 和 `.sqlite`，不带 `settings.json` 和 `logs`。打 zip 用 .NET 的 `ZipFile`（PowerShell），中文文件名才带 UTF-8 标记；本机没有 `zip`、`7z`。这个带数据文件的 zip 是给同事的，只能在内部传。
+- 发 GitHub Release（2026-12-10 发过 v0.1.0，仓库是公开的）。这台机器没有 `gh`，用 git 里存的凭据调官方接口：`printf 'protocol=https\nhost=github.com\n\n' | git credential fill` 拿到口令，经标准输入交给 `curl -K -`，别写在命令行里，也别打印出来。步骤：从要打标签的那个提交出发布版 → 打一个只收 exe、`便携模式.txt`、`说明.txt` 的压缩包（**不能带数据文件**，公开的仓库里放不得表结构）→ `git tag -a` 并推标签 → `POST /repos/comphca/pdm-reader/releases` 先建成草稿（带上 `tag_name` 和 `target_commitish`）→ 传附件 → 不登录从公开地址下载回来核对校验值 → 最后 `PATCH {draft: false}` 发布。踩过的坑：附件名只能用英文字母、数字和 `-`、`.`、`_`，中文和空格会被 GitHub 改成 `PDM.Reader.v0.1.0.zip` 这样，起名用 `PDM-Reader-0.1.0-win-x64-portable.zip`；用 `PATCH` 改草稿时每次都带上 `tag_name`，不带的话 GitHub 会把标签名改成 `untagged-…`，发布时还会在远程建出这么一个标签（要改回 `v…`，再 `git push origin :refs/tags/untagged-…` 删掉）；curl 的配置文件里路径不能有中文、不能用反斜杠（用 `cygpath -m`），要上传的文件先复制成英文名；`node -e` 脚本的参数从 `argv[1]` 开始数；带凭据的命令不要丢输出，地址要照着抄。
 
 第一次编译 Rust 要 6 到 9 分钟，之后增量编译大约 20 秒。
 
@@ -174,7 +176,7 @@ pnpm tauri build --bundles nsis   # Windows 安装包（NSIS），只在用户�
 
 - Rust stable 1.98（x86_64-pc-windows-msvc）、Node 24、pnpm 10、git、WebView2 都已安装。
 - npm 走公司内部的 Artifactory，cargo 走 rsproxy 镜像，都能正常下载。
-- GitHub 直连不通，要走系统代理（这台机器上是 `127.0.0.1:7890`，浏览器用的就是它）。git 默认不读系统代理：这个仓库给 `origin` 单独设了 `remote.origin.proxy`，在别的目录里要自己加 `-c http.proxy=http://127.0.0.1:7890`。推送要登录 GitHub，第一次会弹 Git Credential Manager 的登录窗口。打包工具的下载超时见上面“打包的坑”。
+- GitHub 能不能连，看代理软件当时在哪种模式，两种都碰到过：系统代理模式（`127.0.0.1:7890` 在听）时直连不通，git 要加 `-c http.proxy=http://127.0.0.1:7890`；TUN 模式（7890 没在听）时直连能通但时好时坏，这时写了代理反而连不上（`Failed to connect to 127.0.0.1`）。所以 git 的配置里不设代理（2026-12-09 设过 `remote.origin.proxy`，第二天就把推送卡死了，已撤掉），连不上时先看 7890 在不在听，再决定加不加 `-c http.proxy`。凭据在 Git Credential Manager 里（登录名 comphca），推送和调接口都不用另外登录。打包工具的下载超时见上面“打包的坑”。
 - C++ 编译工具是 VS 2017 的生成工具，Windows SDK 是 10.0.17763。实测够用：Tauri 2 以及 SQLite、Oracle 驱动、MySQL 驱动都能编译，不需要装新版。
 - `rustfmt` 和 `clippy` 组件 2026-11-26 装上了，`cargo fmt` 和 `cargo clippy` 可以直接用。
 - `oracledb` 是测试版（26.0.0-beta.6），版本已经固定在 `Cargo.lock` 里，不要主动升级。
