@@ -39,13 +39,33 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
 </svg>
 
-<header class="topbar">
-  <div class="brand">
-    <span class="logo"><svg class="ic"><use href="#i-db"/></svg></span>
-    <span class="name">PDM Reader</span>
-    <span class="tag">数据字典</span>
+<!-- 菜单栏：标题栏下面单独一排，照传统桌面软件的样子（2026-12-16 用户要求，原型里没有）。
+     “打开项目”“连库同步”原来是下面那一行右边的按钮，2026-12-17 挪进了菜单；
+     不能连库的版本（Mac 第一版）没有“数据库”菜单，启动时由 main.ts 决定显不显示 -->
+<nav class="menubar" aria-label="菜单栏">
+  <div class="menu">
+    <button class="menu-title" aria-haspopup="menu" aria-expanded="false">文件</button>
+    <div class="menu-pop" role="menu" aria-label="文件" hidden>
+      <button class="menu-item" role="menuitem" data-act="open">打开项目…<span class="key">Ctrl+O</span></button>
+      <div class="menu-sep" role="separator"></div>
+      <button class="menu-item" role="menuitem" data-act="exit">退出<span class="key">Alt+F4</span></button>
+    </div>
   </div>
+  <div class="menu" id="menuDb" hidden>
+    <button class="menu-title" aria-haspopup="menu" aria-expanded="false">数据库</button>
+    <div class="menu-pop" role="menu" aria-label="数据库" hidden>
+      <button class="menu-item" role="menuitem" data-act="sync">连库同步…<span class="key">F5</span></button>
+    </div>
+  </div>
+  <div class="menu">
+    <button class="menu-title" aria-haspopup="menu" aria-expanded="false">帮助</button>
+    <div class="menu-pop" role="menu" aria-label="帮助" hidden>
+      <button class="menu-item" role="menuitem" data-act="about">关于</button>
+    </div>
+  </div>
+</nav>
 
+<header class="topbar">
   <div class="search" id="searchBox">
     <svg class="ic lead"><use href="#i-search"/></svg>
     <input id="q" type="text" spellcheck="false" autocomplete="off" placeholder="搜索表名、中文名或注释" aria-label="搜索">
@@ -56,11 +76,6 @@
       <button data-mode="table" class="on">搜表</button>
       <button data-mode="field">搜字段</button>
     </div>
-  </div>
-
-  <div class="top-actions">
-    <button class="btn" id="btnImport" title="打开 pdm 新建项目，或导入同事给的数据文件"><svg class="ic"><use href="#i-upload"/></svg>打开项目</button>
-    <button class="btn primary" id="btnSync" hidden title="用数据库里的表结构更新项目。只读，只查数据字典"><svg class="ic"><use href="#i-sync"/></svg>连库同步</button>
   </div>
 </header>
 
@@ -102,8 +117,6 @@
   <span class="grow"></span>
   <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> 切换表</span>
   <span class="hint"><kbd>Ctrl</kbd><kbd>K</kbd> 搜索</span>
-  <span class="sep">·</span>
-  <span class="mut" title="引擎内置 SQLite；每个项目一个数据文件。pdm 只在新建项目时读一次，之后只操作数据文件">内置 SQLite · 每个项目一个数据文件</span>
 </footer>
 
 <div class="modal-root" id="modal" hidden></div>

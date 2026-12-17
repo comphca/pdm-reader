@@ -8,6 +8,7 @@ import { afterProjectDeleted, computeList, loadProjects, move, refreshList, sear
 import { defaultDialect, genDDL } from "./ddl";
 import { clearFieldSelection, currentDetail, exportScope, moveFieldSelection, pickedExportMode, refreshFieldGrid, renderDetail, renderStatus } from "./detail";
 import { renderList } from "./list";
+import { bindMenus, openAbout } from "./menus";
 import { MODAL, closeModal, modalOpen, openModal } from "./modal";
 import { openNoteEditor } from "./notes";
 import { openPurge } from "./purge";
@@ -225,11 +226,14 @@ function bind(): void {
     renderDetail();
   });
 
-  document.querySelector("#btnImport")?.addEventListener("click", () => void openImport());
-  // “连库同步”的按钮先藏着，等启动时问到后端这个版本能不能连库（Windows 能，Mac 第一版不能）再亮出来
-  const btnSync = $<HTMLButtonElement>("#btnSync");
-  if (btnSync) btnSync.hidden = true;
-  btnSync?.addEventListener("click", () => void openSync());
+  // 菜单栏里的四个动作。“数据库”菜单在页面上先藏着，等启动时问到后端这个版本能不能连库
+  // （Windows 能，Mac 第一版不能）再显示
+  bindMenus({
+    open: () => void openImport(),
+    sync: () => void openSync(),
+    about: () => void openAbout(),
+    exit: () => void getCurrentWindow().close().catch((e: unknown) => toast("关不掉窗口：" + message(e), true)),
+  });
   void syncEvents();
   document.querySelector("#modal")?.addEventListener("click", (e) => {
     const target = e.target as HTMLElement;
@@ -253,6 +257,17 @@ function bind(): void {
     if (modalOpen()) {
       if (k === "Escape") closeModal();
       else if ((e.ctrlKey || e.metaKey) && k === "Enter" && ae?.id === "noteText" && MODAL["note-save"]) MODAL["note-save"]();
+      return;
+    }
+    // 菜单栏里标了的快捷键：Ctrl+O 打开项目，F5 连库同步。F5 不拦的话浏览器会重新加载页面
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && lc(k) === "o") {
+      e.preventDefault();
+      void openImport();
+      return;
+    }
+    if (k === "F5" && D.canSync) {
+      e.preventDefault();
+      void openSync();
       return;
     }
     if (k === "Escape" && ae === q && S.q) {
@@ -379,7 +394,9 @@ async function confirmDeleteProject(projectId: string): Promise<void> {
     title: "删除项目",
     narrow: true,
     body:
-      `<div class="note amber">${icon("warn")}<div><b>会删掉项目“${esc(d.name)}”。</b>它的数据文件（${d.tableCount} 张表、${d.columnCount} 个字段，含手工备注）和 backup 里的备份会一起放进回收站，在程序里无法恢复。</div></div>` +
+      // 不提备份：备份只在连库同步、清理、导入合并之前才有，平时一个项目一份都没有；原来写着“和 backup 里的备份会一起”，
+      // 没有备份的时候也照说，用户看了以为有备份（2026-12-17 用户：这个提示完全没有必要）
+      `<div class="note amber">${icon("warn")}<div><b>会删掉项目“${esc(d.name)}”。</b>它的数据文件（${d.tableCount} 张表、${d.columnCount} 个字段，含手工备注）会放进回收站，在程序里无法恢复。</div></div>` +
       `<div class="demo">数据文件：${esc(d.path)}</div>`,
     foot: `<button class="btn" data-close>取消</button><button class="btn primary danger" data-mact="del-go">${icon("trash")}删除</button>`,
   });
@@ -387,9 +404,10 @@ async function confirmDeleteProject(projectId: string): Promise<void> {
     const btn = $(".modal-foot [data-mact=del-go]");
     if (btn) btn.setAttribute("disabled", "");
     try {
-      const backups = await api.deleteProject(projectId);
+      // 后端会返回跟着删掉的备份份数，界面上不说（见上面的注释）
+      await api.deleteProject(projectId);
       closeModal();
-      toast(backups ? `已删除项目“${d.name}”，数据文件和 ${backups} 份备份已放进回收站` : `已删除项目“${d.name}”`);
+      toast(`已删除项目“${d.name}”，数据文件已放进回收站`);
       await afterProjectDeleted(projectId);
     } catch (e) {
       toast("删除失败：" + message(e), true);
@@ -422,8 +440,7 @@ async function boot(): Promise<void> {
     D.dataDir = started.dataDir;
     D.portable = started.portable;
     D.canSync = started.canSync;
-    const btnSync = $<HTMLButtonElement>("#btnSync");
-    if (btnSync) btnSync.hidden = !started.canSync;
+    $("#menuDb")?.toggleAttribute("hidden", !started.canSync);
     D.projects = started.projects;
     renderTree();
     // 上次打开的是哪个项目就回到它；没有的话用第一个

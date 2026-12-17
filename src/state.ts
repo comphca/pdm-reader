@@ -4,7 +4,7 @@
  * 一张表的字段要点开它的时候才向后端要（S.detail）。
  * 每个项目一个数据文件。pdm 只在新建项目时读一次，当作没连库之前的兜底；之后只操作数据文件。 */
 
-import type { FieldHit, Project, Settings, TableDetail, TableRow } from "./types";
+import type { AppInfo, FieldHit, Project, Settings, TableDetail, TableRow } from "./types";
 import { hi, icon } from "./util";
 
 /** 范围三选一：全部项目、一个项目、一个项目里的一个模块 */
@@ -63,13 +63,15 @@ export const D = {
   canSync: false,
   /** 数据目录是不是 exe 所在的目录（便携模式，exe 旁边有“便携模式.txt”） */
   portable: false,
+  /** 版本号、内置 SQLite 的版本。“关于”要用，第一次点开时问后端，之后用记着的这份 */
+  app: null as AppInfo | null,
 };
 
 /** 一个项目都没有时，空着的地方该怎么提示。能连库的版本多一条路：直接从数据库新建 */
 export function noProjectHint(): string {
   return D.canSync
-    ? "点右上角的“打开项目”，选一个 pdm 文件新建项目；手头没有 pdm，就点“连库同步”直接从数据库新建"
-    : "点右上角的“打开项目”，选一个 pdm 文件新建项目";
+    ? "从菜单栏“文件 → 打开项目”选一个 pdm 文件新建项目（快捷键 Ctrl+O）；手头没有 pdm，用“数据库 → 连库同步”直接从数据库新建（F5）"
+    : "从菜单栏“文件 → 打开项目”选一个 pdm 文件新建项目（快捷键 Ctrl+O）";
 }
 
 export const keyOf = (d: Project, t: TableRow): string => d.id + "::" + t.key;

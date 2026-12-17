@@ -48,7 +48,7 @@ export function renderTree(): void {
       icon(d.syncedAt ? "db" : "file") +
       `<span class="lbl">${hi(d.name, f ? [f] : [])}</span>` +
       `<span class="cnt">${d.tableCount + d.viewCount}</span>` +
-      `<span class="sub">${statusLine(d)}</span><button class="del" data-del="${esc(d.id)}" title="删除这个项目（数据文件和备份放进回收站）">${icon("trash")}</button></div>`;
+      `<span class="sub">${statusLine(d)}</span><button class="del" data-del="${esc(d.id)}" title="删除这个项目（数据文件放进回收站）">${icon("trash")}</button></div>`;
     if (!open) return;
     for (const m of mods) {
       if (!hit && !lc(m.name).includes(f)) continue;

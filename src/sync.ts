@@ -31,7 +31,8 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() || path;
 const num = (x: number): string => x.toLocaleString();
 
 function setBusy(busy: boolean): void {
-  const b = $<HTMLButtonElement>("#btnSync");
+  // 同步进行的时候，菜单栏里的“连库同步…”变成灰的点不动（原来管的是顶栏上那个按钮，2026-12-17 挪进了菜单）
+  const b = $<HTMLButtonElement>('.menu-item[data-act="sync"]');
   if (!b) return;
   b.disabled = busy;
   b.title = busy ? "有一个同步正在进行" : "用数据库里的表结构更新项目。只读，只查数据字典";

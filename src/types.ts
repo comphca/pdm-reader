@@ -199,6 +199,8 @@ export interface BootData {
 export interface AppInfo {
   name: string;
   version: string;
+  /** 内置的 SQLite 的版本号 */
+  sqlite: string;
   canSync: boolean;
 }
 
