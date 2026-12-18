@@ -2,11 +2,10 @@
  * 界面的结构、交互、样式都沿用原型，只是数据改成从后端拿。 */
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { save } from "@tauri-apps/plugin-dialog";
 import { api, message } from "./api";
-import { afterProjectDeleted, computeList, loadProjects, move, refreshList, search, selectRow, setMode, setScope } from "./controller";
-import { defaultDialect, genDDL } from "./ddl";
-import { clearFieldSelection, currentDetail, exportScope, moveFieldSelection, pickedExportMode, refreshFieldGrid, renderDetail, renderStatus } from "./detail";
+import { afterProjectDeleted, computeList, loadProjects, move, refreshList, search, selectRow, setMode, setScope, sortList } from "./controller";
+import { openExport } from "./export";
+import { clearFieldSelection, currentDetail, moveFieldSelection, openTableInfo, refreshFieldGrid, renderDetail, renderNavHint, renderStatus } from "./detail";
 import { renderList } from "./list";
 import { bindMenus, openAbout } from "./menus";
 import { MODAL, closeModal, modalOpen, openModal } from "./modal";
@@ -14,50 +13,17 @@ import { openNoteEditor } from "./notes";
 import { openPurge } from "./purge";
 import { openProject } from "./project";
 import { D, S, projectById, scopeFromValue } from "./state";
-import type { ExportScope, Project } from "./types";
+import type { Project } from "./types";
 import { $$, $, copyText, esc, icon, lc, toast } from "./util";
 import { openSync, syncEvents } from "./sync";
 import { renderScopeOptions, renderTree } from "./tree";
-
-// ---------------------------------------------------------------- 导出
-async function exportHtmlPreview(scope: ExportScope | null): Promise<void> {
-  if (!scope) return;
-  try {
-    const exported = await api.export(scope, "html", null);
-    if (!exported.html) return;
-    openModal({
-      title: "HTML 导出预览",
-      wide: true,
-      body: `<iframe class="frame" srcdoc="${esc(exported.html)}"></iframe>`,
-      foot: `<span class="left">单个文件网页</span><button class="btn primary" data-mact="html-dl">${icon("download")}下载 .html</button>`,
-    });
-    MODAL["html-dl"] = () => void saveFile(scope, "html");
-  } catch (e) {
-    toast("导出失败：" + message(e), true);
-  }
-}
-
-/** 先问后端该用什么文件名，再弹系统的保存框，最后写文件 */
-async function saveFile(scope: ExportScope | null, format: "html" | "xlsx"): Promise<void> {
-  if (!scope) return;
-  try {
-    const info = await api.export(scope, format, null);
-    const path = await save({
-      defaultPath: info.fileName,
-      filters: [{ name: format === "html" ? "网页" : "Excel", extensions: [format] }],
-    });
-    if (!path) return;
-    const exported = await api.export(scope, format, path);
-    toast("已导出：" + exported.path);
-  } catch (e) {
-    toast("导出失败：" + message(e), true);
-  }
-}
 
 // ---------------------------------------------------------------- 事件
 function bind(): void {
   const q = document.querySelector<HTMLInputElement>("#q");
   if (!q) return;
+  q.addEventListener("focus", renderNavHint);
+  q.addEventListener("blur", renderNavHint);
   // 停止输入 150 毫秒以后再查（设计方案 5.8）。输入法还在组词的时候不查
   let composing = false;
   let searchTimer = 0;
@@ -75,6 +41,7 @@ function bind(): void {
     searchTimer = window.setTimeout(() => search(q.value), 150);
   });
   document.querySelector("#qClear")?.addEventListener("click", () => {
+    clearTimeout(searchTimer);
     q.value = "";
     search("");
     q.focus();
@@ -84,8 +51,8 @@ function bind(): void {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mode]");
     if (!b) return;
     setMode(b.dataset.mode === "field" ? "field" : "table");
-    if (S.terms.length) S.sort = { key: "score", dir: -1 };
-    void computeList();
+    clearTimeout(searchTimer);
+    if (q.value || S.q) search(q.value);
     q.focus();
   });
   document.querySelector("#scope")?.addEventListener("change", (e) => {
@@ -133,8 +100,7 @@ function bind(): void {
     const h = (e.target as HTMLElement).closest<HTMLElement>("[data-sort]");
     if (!h?.dataset.sort) return;
     const key = h.dataset.sort as "name" | "desc" | "fields";
-    S.sort = S.sort.key === key ? { key, dir: -S.sort.dir as 1 | -1 } : { key, dir: 1 };
-    void computeList();
+    sortList(key);
   });
   document.querySelector("#listBody")?.addEventListener("click", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".row[data-i]");
@@ -146,7 +112,7 @@ function bind(): void {
     const t = currentDetail();
     const tab = target.closest<HTMLElement>("[data-tab]");
     if (tab?.dataset.tab) {
-      S.tab = tab.dataset.tab === "ddl" || tab.dataset.tab === "export" ? tab.dataset.tab : "fields";
+      S.tab = tab.dataset.tab === "ddl" ? "ddl" : "fields";
       renderDetail();
       return;
     }
@@ -171,6 +137,7 @@ function bind(): void {
       S.fieldSelKey = frow.dataset.f;
       document.querySelectorAll("#detail .frow.fsel").forEach((x) => x.classList.remove("fsel"));
       frow.classList.add("fsel");
+      renderNavHint();
       return;
     }
     const btn = target.closest<HTMLElement>("[data-act]");
@@ -180,9 +147,11 @@ function bind(): void {
       case "copy-name":
         void copyText(t.name, "已复制表名");
         break;
-      case "copy-ddl":
-        void copyText(genDDL(t, S.ddl.dialect || defaultDialect(t.project.target), S.ddl), "已复制建表 SQL");
+      case "copy-ddl": {
+        const sql = $("#detail .code-wrap pre")?.textContent;
+        if (sql) void copyText(sql, "已复制建表 SQL");
         break;
+      }
       case "note-table":
         openNoteEditor(t.project, t, null, refreshList);
         break;
@@ -192,14 +161,11 @@ function bind(): void {
       case "purge": // 清理这张表里“库中不存在”的字段；表本身不存在时连表一起删
         void openPurge(t.project, t.key);
         break;
-      case "html": // 详情头上的按钮：导出当前这张表
-        void exportHtmlPreview(exportScope("table"));
+      case "export":
+        openExport(t);
         break;
-      case "html-dl":
-        void saveFile(exportScope(pickedExportMode()), "html");
-        break;
-      case "xlsx":
-        void saveFile(exportScope(pickedExportMode()), "xlsx");
+      case "info":
+        openTableInfo(t);
         break;
       case "toggle-comment":
         btn?.classList.toggle("open");
@@ -222,9 +188,18 @@ function bind(): void {
     else if (el.dataset.col) {
       if (el.dataset.col === "dflt") S.dfltAuto = false;
       S.cols[el.dataset.col as "desc" | "dflt" | "memo"] = el.checked;
+      refreshFieldGrid(true);
+      return;
     } else return;
     renderDetail();
   });
+
+  const closeColumnsOutside = (event: Event): void => {
+    const picker = $<HTMLDetailsElement>(".column-picker[open]");
+    if (picker && !picker.contains(event.target as Node)) picker.open = false;
+  };
+  document.addEventListener("pointerdown", closeColumnsOutside);
+  document.addEventListener("focusin", closeColumnsOutside);
 
   // 菜单栏里的四个动作。“数据库”菜单在页面上先藏着，等启动时问到后端这个版本能不能连库
   // （Windows 能，Mac 第一版不能）再显示
@@ -248,15 +223,21 @@ function bind(): void {
   document.addEventListener("keydown", (e) => {
     const k = e.key;
     const ae = document.activeElement as HTMLElement | null;
+    if (modalOpen()) {
+      if (k === "Escape") closeModal();
+      else if ((e.ctrlKey || e.metaKey) && k === "Enter" && ae?.id === "noteText" && MODAL["note-save"]) MODAL["note-save"]();
+      return;
+    }
+    const picker = $<HTMLDetailsElement>(".column-picker[open]");
+    if (picker && k === "Escape") {
+      picker.open = false;
+      $("summary", picker)?.focus();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && lc(k) === "k") {
       e.preventDefault();
       q.focus();
       q.select();
-      return;
-    }
-    if (modalOpen()) {
-      if (k === "Escape") closeModal();
-      else if ((e.ctrlKey || e.metaKey) && k === "Enter" && ae?.id === "noteText" && MODAL["note-save"]) MODAL["note-save"]();
       return;
     }
     // 菜单栏里标了的快捷键：Ctrl+O 打开项目，F5 连库同步。F5 不拦的话浏览器会重新加载页面
@@ -281,7 +262,7 @@ function bind(): void {
     }
     // 字段层的键盘导航：点选过一个字段之后，上下键在字段之间移动；
     // PgUp/PgDn 直接换上一张/下一张表；Esc 回到表层（上下键恢复换表）
-    const inFields = S.tab === "fields" && !!currentDetail() && !!S.fieldSelKey;
+    const inFields = S.tab === "fields" && !!currentDetail() && !!S.fieldSelKey && ae !== q && !picker && ae?.id !== "treeFilter";
     if (inFields && (k === "ArrowDown" || k === "ArrowUp")) {
       e.preventDefault();
       moveFieldSelection(k === "ArrowDown" ? 1 : -1);
@@ -298,7 +279,7 @@ function bind(): void {
       return;
     }
     const typing = !!ae && ((ae.tagName === "INPUT" && ae !== q) || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT");
-    if ((k === "ArrowDown" || k === "ArrowUp") && !typing) {
+    if ((k === "ArrowDown" || k === "ArrowUp") && !typing && !picker) {
       e.preventDefault();
       move(k === "ArrowDown" ? 1 : -1);
     }
@@ -313,6 +294,7 @@ function bind(): void {
       if (!pane) return;
       const x0 = e.clientX;
       const w0 = pane.getBoundingClientRect().width;
+      const detailWidth = $("#detail")?.clientWidth ?? 0;
       const min = tree ? 190 : 300;
       const max = tree ? 460 : Math.round(window.innerWidth * 0.72);
       g.classList.add("active");
@@ -345,6 +327,9 @@ function bind(): void {
         g.removeEventListener("pointerup", end);
         g.removeEventListener("pointercancel", end);
         window.removeEventListener("blur", end);
+        // 只在跨过列布局的宽度分界后更新，拖动时不重建详情。
+        const now = $("#detail")?.clientWidth ?? 0;
+        if (S.tab === "fields" && S.sel && [640, 770].some(w => (detailWidth < w) !== (now < w))) renderDetail();
       };
       g.addEventListener("pointermove", onMove);
       g.addEventListener("pointerup", end);
@@ -419,11 +404,11 @@ async function confirmDeleteProject(projectId: string): Promise<void> {
 /** 新建了项目：项目清单重新读一遍，然后跳到最后新建的那个项目 */
 async function afterImport(created: Project[]): Promise<void> {
   await loadProjects();
-  renderTree();
   const last = created.length ? created[created.length - 1] : null;
   const d = last ? D.projects.find((x) => x.id === last.id) : null;
   if (d) await setScope({ type: "dict", d });
   else {
+    renderTree();
     renderScopeOptions();
     await computeList();
   }
@@ -442,13 +427,13 @@ async function boot(): Promise<void> {
     D.canSync = started.canSync;
     $("#menuDb")?.toggleAttribute("hidden", !started.canSync);
     D.projects = started.projects;
-    renderTree();
     // 上次打开的是哪个项目就回到它；没有的话用第一个
     const last = started.settings.lastProject ? D.projects.find((d) => d.id === started.settings.lastProject) : null;
     const first = last || D.projects[0];
     if (first) {
       await setScope({ type: "dict", d: first });
     } else {
+      renderTree();
       renderScopeOptions();
       renderList();
       renderDetail();

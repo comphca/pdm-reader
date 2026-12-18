@@ -1,0 +1,85 @@
+/* 同步的各个阶段共用同一个弹窗。窗口较矮时优先让范围列表滚动。 */
+.modal.sync-dialog { width: 650px; border-radius: 12px; }
+.sync-dialog .modal-head { height: 48px; padding-left: 24px; }
+.sync-dialog .modal-body { padding: 20px 24px 16px; }
+.sync-dialog .modal-foot { padding: 12px 24px; }
+.sync-dialog .modal-foot .btn:not(.ghost) { min-width: 74px; justify-content: center; }
+.sync-dialog .modal-foot .btn.primary { min-width: 98px; }
+.sync-dialog .modal-body .input { min-width: 0; border-radius: 6px; height: 34px; color: var(--text); font-size: 13px; }
+.sync-dialog .input::placeholder { color: #8893a3; }
+.sync-dialog .btn { border-radius: 6px; }
+.sync-dialog h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.sync-dialog fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.sync-dialog fieldset:disabled { opacity: .7; }
+.sync-line, .sync-heading { display: flex; align-items: center; gap: 8px; }
+.sync-line > label { flex: none; width: 70px; color: var(--text-2); }
+.sync-line .input { flex: 1; }
+.sync-line .btn { height: 34px; }
+.sync-sub { margin: 5px 0 0 78px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sync-sub.connected { color: var(--green-ink); }
+.sync-sub.connected::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin: 0 6px 2px 0; }
+.sync-dialog #projectBox { margin-top: 15px; }
+.sync-dialog #newSrc:not([hidden]) { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.sync-dialog #newSrc .sync-heading { margin-bottom: 14px; justify-content: space-between; }
+.sync-dialog #srcClose { color: var(--accent); }
+.sync-dialog #srcDelete { padding-left: 4px; }
+.sync-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; }
+.sync-fields label { display: grid; gap: 5px; min-width: 0; font-size: 12.5px; color: var(--text-2); }
+.sync-server { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
+.sync-dialog #connInfo { margin-top: 12px; padding: 8px 10px; background: #fff5f5; border-radius: 6px; color: #b91c1c; font-size: 12.5px; overflow-wrap: anywhere; }
+
+.sync-dialog .modal-body:has(#sourceFields) { display: flex; flex-direction: column; }
+/* 窗口变矮或展开说明时，范围列表让出高度，至少保留标题和一行选项。 */
+.sync-dialog #syncRange:has(.has-schemas) { display: flex; flex-direction: column; min-height: 98px; }
+.sync-dialog #syncRange { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.sync-dialog #rangeCount { flex: 1; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sync-dialog #schemaFilterBox { max-width: 185px; height: 28px; border-radius: 6px; }
+.sync-dialog #rangeAction .btn { height: 28px; }
+.sync-dialog #syncSchema { margin-top: 10px; }
+.sync-last, .sync-empty { color: var(--text-3); font-size: 12.5px; }
+.sync-last { display: flex; align-items: baseline; gap: 12px; padding: 10px 12px; background: #f6f8fa; border-radius: 6px; max-height: 106px; overflow: auto; }
+.sync-last > span:first-child { flex: none; }
+.sync-last .mono { overflow-wrap: anywhere; color: var(--text); font-size: 13px; }
+.sync-dialog .has-schemas {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start;
+  border: 1px solid var(--line-strong); border-radius: 7px; overflow: auto; overscroll-behavior: contain;
+  max-height: min(238px, 30vh); padding: 4px;
+}
+.sync-dialog .has-schemas.many { height: min(238px, 30vh); }
+.sync-dialog .has-schemas .check { height: 34px; min-width: 0; gap: 9px; padding: 0 10px; border-radius: 4px; color: var(--text); }
+.sync-dialog .has-schemas .check:hover { background: var(--hover); }
+.sync-dialog .has-schemas .check:has(:checked) { background: var(--accent-weak); color: var(--accent); }
+.sync-dialog .has-schemas .mono { text-overflow: ellipsis; overflow: hidden; }
+.sync-dialog .has-schemas .mut { flex: none; margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sync-empty { grid-column: 1 / -1; padding: 16px; text-align: center; }
+.sync-options { margin-top: 16px; display: grid; align-items: center; }
+.sync-options .check, .sync-options details { grid-area: 1 / 1; }
+.sync-options .check { justify-self: start; align-self: start; min-height: 22px; position: relative; }
+.sync-options summary { width: fit-content; margin-left: auto; font-size: 12px; cursor: pointer; line-height: 22px; color: var(--text-3); }
+.sync-options summary:hover { color: var(--accent); }
+.sync-options .check[hidden] + details summary { margin-left: 0; }
+.sync-options details > div { margin-top: 8px; background: #f6f8fa; border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 1.65; color: var(--text-2); }
+.sync-options p { margin: 0; }
+.sync-options p + p { margin-top: 4px; }
+
+.sync-progress h3, .sync-result h3 { font-size: 15px; overflow-wrap: anywhere; }
+.sync-progress p { margin: 4px 0 16px; font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; max-height: 72px; overflow: auto; }
+.sync-dialog .steps { gap: 0; border-top: 1px solid var(--line); }
+.sync-dialog .step { padding: 9px 0; overflow-wrap: anywhere; }
+.sync-dialog .step .si { display: grid; place-items: center; flex: 0 0 16px; }
+.sync-dialog .step .si:empty::before { content: ""; width: 6px; height: 6px; background: var(--line-strong); border-radius: 50%; }
+.sync-dialog .step.run, .sync-dialog .step.run .r { color: var(--accent); }
+.sync-dialog .step .r { flex: none; }
+.sync-dialog .note { overflow-wrap: anywhere; }
+.sync-result h3 { display: flex; gap: 9px; align-items: center; }
+.sync-result h3 .ic { color: var(--green-ink); width: 20px; height: 20px; }
+.sync-totals { margin: 18px 0; display: grid; grid-template-columns: repeat(5, 1fr); background: #f6f8fa; border-radius: 7px; padding: 14px 0; }
+.sync-totals div { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; }
+.sync-totals div + div { border-left: 1px solid var(--line); }
+.sync-totals dt { font-size: 12px; color: var(--text-3); }
+.sync-totals dd { margin: 0; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.sync-result p { margin: 6px 0; color: var(--text-2); overflow-wrap: anywhere; }
+.sync-result b { font-weight: 600; color: var(--text); }
+.sync-backup { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; }
+.sync-skipped { margin-top: 12px; color: var(--amber-ink); }
+.sync-skipped summary { cursor: pointer; }

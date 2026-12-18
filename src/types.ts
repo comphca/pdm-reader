@@ -84,6 +84,7 @@ export type FieldHit = InProject & {
   tableName: string;
   tableNameZh: string | null;
   tableNameZhManual: boolean;
+  matchExcerpt?: string;
   key: string;
   name: string;
   nameZh: string | null;

@@ -37,15 +37,14 @@ export const S = {
   list: [] as Row[],
   total: 0, // 搜字段时的命中总数（list 可能被截断）
   listIdx: -1,
-  selKey: "",
   sel: null as Row | null, // 选中的那一行。换了范围它可能不在清单里，所以要单独记着
   highlight: null as string | null, // 从字段结果点进来时，要高亮的字段
-  tab: "fields" as "fields" | "ddl" | "export",
+  tab: "fields" as "fields" | "ddl",
   fieldFilter: "",
   fieldTerms: [] as string[],
   cols: { desc: true, dflt: true, memo: true },
   dfltAuto: true, // “默认值”列是否跟随窗口宽度自动显示
-  ddl: { dialect: "" as "" | "oracle" | "mysql" | "sqlserver", drop: true, comments: true },
+  ddl: { dialect: "" as "" | "oracle" | "mysql" | "sqlserver", drop: false, comments: true },
   treeFilter: "",
   /** 当前选中那张表的详情。还没读到、或者和选中的行对不上时是 null */
   detail: null as TableDetail | null,
@@ -53,6 +52,9 @@ export const S = {
    * Esc 或点清单里的表回到表层；换表就清掉 */
   fieldSelKey: null as string | null,
 };
+
+/** 选了“搜字段”但还没输入关键字时，仍可正常浏览表清单。 */
+export const showingFields = (): boolean => S.mode === "field" && S.terms.length > 0;
 
 /** 项目清单和程序自己的设置 */
 export const D = {
@@ -73,8 +75,6 @@ export function noProjectHint(): string {
     ? "从菜单栏“文件 → 打开项目”选一个 pdm 文件新建项目（快捷键 Ctrl+O）；手头没有 pdm，用“数据库 → 连库同步”直接从数据库新建（F5）"
     : "从菜单栏“文件 → 打开项目”选一个 pdm 文件新建项目（快捷键 Ctrl+O）";
 }
-
-export const keyOf = (d: Project, t: TableRow): string => d.id + "::" + t.key;
 
 export const projectById = (id: string): Project | null => D.projects.find((d) => d.id === id) ?? null;
 

@@ -33,10 +33,11 @@ function show(menu: HTMLElement, open: boolean): void {
   title?.classList.toggle("on", open);
 }
 
-/** 开一个菜单、别的都收起来。`focusItem` 是把焦点放到它第一项上（键盘走进来的时候用） */
+/** 切换时让焦点跟着菜单走。旧菜单项隐藏后焦点会退到页面，方向键就会误操作清单。 */
 function openMenu(menu: HTMLElement, focusItem: boolean): void {
   for (const m of menus()) show(m, m === menu);
-  if (focusItem) items(menu)[0]?.focus();
+  const first = focusItem ? items(menu)[0] : null;
+  (first ?? menu.querySelector<HTMLElement>(".menu-title"))?.focus();
 }
 
 /** 菜单栏上的事：点标题开合、开着的时候移到别的标题上就换过去、点外面收起、键盘上下左右和 Esc。
@@ -55,7 +56,8 @@ export function bindMenus(actions: MenuActions): void {
       actions[item.dataset.act as keyof MenuActions]?.();
       return;
     }
-    openMenu(menu, !isOpen(menu));
+    if (isOpen(menu)) show(menu, false);
+    else openMenu(menu, true);
   });
 
   // 有菜单开着的时候，鼠标移到别的标题上就换过去（传统菜单的做法）

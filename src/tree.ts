@@ -14,8 +14,8 @@ export function connLabel(d: Project): string {
 
 /** 项目第二行：连库情况 */
 export function statusLine(d: Project): string {
-  if (!d.syncedAt) return "未连库 · 用的是 pdm 初始化的数据";
-  return `连库 ${esc(connLabel(d))} · ${esc(timeText(d.syncedAt).slice(5))}`;
+  if (!d.syncedAt) return "未连库 · 来自 PDM";
+  return `${esc(connLabel(d))} · ${esc(timeText(d.syncedAt).slice(5))}`;
 }
 
 export function renderScopeOptions(): void {
@@ -41,7 +41,8 @@ export function renderTree(): void {
     const open = S.open.has(d.id) || !!f;
     // 按 ID 比，不比是不是同一个对象：项目清单重新读过以后，范围里记着的可能还是旧的那个对象
     const inDict = S.scope.type !== "all" && S.scope.d.id === d.id;
-    const tip = "数据文件：" + d.path + "\n新建项目时读的 pdm：" + (d.sourceFile || "—");
+    const tip = "数据文件：" + d.path + "\n新建项目时读的 pdm：" + (d.sourceFile || "—")
+      + (d.syncedAt ? "\n连库 " + connLabel(d) + " · " + timeText(d.syncedAt) : "");
     html +=
       `<div class="tnode proj${inDict && S.scope.type === "dict" ? " sel" : ""}" data-scope="d:${esc(d.id)}" title="${esc(tip)}">` +
       `<span class="tw${open ? " open" : ""}" data-tw="${esc(d.id)}">${icon("chevron")}</span>` +

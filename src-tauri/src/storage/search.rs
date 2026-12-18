@@ -153,6 +153,33 @@ pub struct FieldHit {
     pub is_pk: bool,
     pub gone: bool,
     pub score: i64,
+    /// 只有字段名和中文名解释不了命中原因时才传一小段注释或手工备注。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub match_excerpt: Option<String>,
+}
+
+// SQLite 的 lower 只折叠 ASCII 大小写，因此搜索位置也是原文的字节位置。
+// 截取时按字符边界走，保留命中前的几字，让窄栏里也能看到关键字。
+fn excerpt(text: &str, term: &str) -> Option<String> {
+    let pos = text.to_ascii_lowercase().find(term)?;
+    let start = text[..pos]
+        .char_indices()
+        .rev()
+        .nth(7)
+        .map_or(0, |(i, _)| i);
+    let tail = pos + term.len();
+    let end = text[tail..]
+        .char_indices()
+        .nth(48)
+        .map_or(text.len(), |(i, _)| tail + i);
+    let mut out = text[start..end].to_owned();
+    if start > 0 {
+        out.insert(0, '…');
+    }
+    if end < text.len() {
+        out.push('…');
+    }
+    Some(out)
 }
 
 /// 搜字段：命中的总数和排在最前面的几条
@@ -179,7 +206,7 @@ fn search_fields(
         .join(" + ");
     let from = format!(
         "FROM (SELECT c.table_key, t.name AS table_name, t.name_zh AS table_name_zh, t.name_zh_manual AS table_name_zh_manual,
-                     c.key, c.name, c.name_zh, c.name_zh_manual, c.data_type, c.is_pk, c.gone,
+                     c.key, c.name, c.name_zh, c.name_zh_manual, c.data_type, c.is_pk, c.gone, c.note, c.comment,
                      t.gone AS table_gone, t.module AS module, {score} AS score
                 FROM v_column c JOIN v_table t ON t.key = c.table_key) s
           WHERE s.score IS NOT NULL
@@ -206,23 +233,40 @@ fn search_fields(
     let sql = format!(
         "SELECT s.table_key, s.table_name, s.table_name_zh, s.table_name_zh_manual,
                 s.key, s.name, s.name_zh, s.name_zh_manual, s.data_type, s.is_pk, s.gone, s.score,
-                COUNT(*) OVER () AS total
+                COUNT(*) OVER () AS total, s.note, s.comment
            {from} ORDER BY s.score DESC, lower(s.table_name), s.name LIMIT ?{limit}",
         limit = 1 + count * 5 + 4
     );
     params.push(Value::from(limit));
     // 每一行的 total 都一样，记下看到过的最后一个就行；一条都没有就是 0
+    let terms: Vec<_> = terms.iter().map(|s| s.to_ascii_lowercase()).collect();
     let total = Cell::new(0i64);
     let hits = query(conn, path, &sql, params, |row| {
         total.set(row.get(12)?);
+        let name: String = row.get(5)?;
+        let name_zh: Option<String> = row.get(6)?;
+        let visible =
+            format!("{}\n{}", name, name_zh.as_deref().unwrap_or("")).to_ascii_lowercase();
+        let mut match_excerpt = None;
+        if let Some(term) = terms.iter().find(|t| !visible.contains(t.as_str())) {
+            for col in [13, 14] {
+                if let Some(text) = row.get::<_, Option<String>>(col)?
+                    && let Some(snippet) = excerpt(&text, term)
+                {
+                    match_excerpt = Some(snippet);
+                    break;
+                }
+            }
+        }
         Ok(FieldHit {
             table_key: row.get(0)?,
             table_name: row.get(1)?,
             table_name_zh: row.get(2)?,
             table_name_zh_manual: row.get(3)?,
             key: row.get(4)?,
-            name: row.get(5)?,
-            name_zh: row.get(6)?,
+            name,
+            name_zh,
+            match_excerpt,
             name_zh_manual: row.get(7)?,
             data_type: row.get(8)?,
             is_pk: row.get(9)?,
@@ -475,7 +519,12 @@ mod tests {
         )
         .unwrap();
         let notes = [
-            (&first, "TORDER", "C_STATUS", "0-未支付 1-已支付"),
+            (
+                &first,
+                "TORDER",
+                "C_STATUS",
+                "0-未支付 1-已支付\n需人工复核",
+            ),
             (&first, "TCUST", "C_CUST_NO", "客户编号，优先级高"),
             (&second, "TLOG", "", "日志表\n第二行"),
         ];
@@ -760,6 +809,35 @@ mod tests {
             .search_fields("未支付", &all, false, 0, FIELD_CAP)
             .unwrap();
         assert_eq!(fields(&found.rows), [('甲', "TORDER", "C_STATUS", 25)]);
+    }
+
+    #[test]
+    fn 搜字段返回未在名称中出现的匹配片段() {
+        let (_dir, library) = library();
+        let search = |q| {
+            library
+                .search_fields(q, &Scope::default(), false, 0, FIELD_CAP)
+                .unwrap()
+                .rows
+        };
+        assert_eq!(
+            search("订单")[2].item.match_excerpt.as_deref(),
+            Some("订单金额")
+        );
+        assert!(search("c_order_no")[0].item.match_excerpt.is_none());
+        let hits = search("STATUS 复核");
+        assert_eq!(hits.len(), 1);
+        assert!(
+            hits[0]
+                .item
+                .match_excerpt
+                .as_ref()
+                .unwrap()
+                .contains("人工复核")
+        );
+        let long = format!("编号很长的一段前缀编号ID{}", "值".repeat(100));
+        let part = excerpt(&long, "id").unwrap();
+        assert!(part.starts_with('…') && part.contains("ID") && part.ends_with('…'));
     }
 
     #[test]

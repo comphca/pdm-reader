@@ -198,15 +198,16 @@ export function resizableColumns(head: HTMLElement, grid: HTMLElement, varName: 
   };
 
   const scroller = head.nextElementSibling as HTMLElement | null;
+  // 详情也有弹性列。出现或消失的竖滚动条都要在表头右边让出一样的宽度。
+  const syncScrollbar = (): void => {
+    const scrollbar = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
+    head.style.setProperty("--sb", scrollbar ? `${scrollbar}px` : "");
+  };
   /** 清单里各列一共能占多宽：表头的内容宽度，扣掉列间的空隙。
    * 再让出 1px：轨道的宽度取整以后可能比量出来的多出零点几个像素，行那边就会多出一条横向滚动条。
    * 不收进栏里（详情的字段表格）时是 0 */
   const room = (): number => {
     if (!fit) return 0;
-    // 行那边有竖滚动条时，让表头右边补上一样宽的空白（样式里的 --sb）：弹性列是表头、行各排各算的，
-    // 表头比行宽出一条滚动条，算出来的列宽就对不上
-    const scrollbar = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
-    head.style.setProperty("--sb", scrollbar ? `${scrollbar}px` : "");
     const cs = getComputedStyle(head);
     const gaps = (cells.length - 1) * (parseFloat(cs.columnGap) || 0);
     const inner = head.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -236,18 +237,16 @@ export function resizableColumns(head: HTMLElement, grid: HTMLElement, varName: 
     }
     return Math.round(hi);
   };
-  if (fit) {
-    // 栏的宽度一变（拖分隔条、缩窗口、行多了出竖滚动条）就重新收一次。
-    // ResizeObserver 是排版以后、绘制以前叫的，不会先画出越界的一帧
-    fitters.get(grid)?.disconnect();
-    const observer = new ResizeObserver(squeeze);
-    observer.observe(head);
-    if (scroller) observer.observe(scroller);
-    fitters.set(grid, observer);
-    squeeze();
-  } else {
-    setTracks(wanted(prefs()));
-  }
+  if (!fit) setTracks(wanted(prefs()));
+  const resize = (): void => {
+    syncScrollbar();
+    if (fit) squeeze();
+  };
+  fitters.get(grid)?.disconnect();
+  const observer = new ResizeObserver(resize);
+  if (scroller) observer.observe(scroller);
+  fitters.set(grid, observer);
+  resize();
 
   // 行横向滚动时表头跟着走。表头和行是两个元素，不跟着走滚过以后列就对不上了
   if (scroller && !scrollSynced.has(scroller)) {
@@ -314,9 +313,11 @@ export function resizableColumns(head: HTMLElement, grid: HTMLElement, varName: 
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", end);
         window.removeEventListener("blur", end);
-        if (frame) cancelAnimationFrame(frame);
-        apply();
-        saveColWidths(widths);
+        if (frame) {
+          cancelAnimationFrame(frame);
+          apply();
+        }
+        if (width) saveColWidths(widths);
       };
       const onUp = end;
       document.body.classList.add("dragging");
